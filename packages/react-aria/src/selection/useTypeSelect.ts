@@ -24,22 +24,22 @@ export interface AriaTypeSelectOptions {
   /**
    * A delegate that returns collection item keys with respect to visual layout.
    */
-  keyboardDelegate: KeyboardDelegate,
+  keyboardDelegate: KeyboardDelegate;
   /**
    * An interface for reading and updating multiple selection state.
    */
-  selectionManager: MultipleSelectionManager,
+  selectionManager: MultipleSelectionManager;
   /**
    * Called when an item is focused by typing.
    */
-  onTypeSelect?: (key: Key) => void
+  onTypeSelect?: (key: Key) => void;
 }
 
 export interface TypeSelectAria {
   /**
    * Props to be spread on the owner of the options.
    */
-  typeSelectProps: DOMAttributes
+  typeSelectProps: DOMAttributes;
 }
 
 /**
@@ -47,7 +47,7 @@ export interface TypeSelectAria {
  */
 export function useTypeSelect(options: AriaTypeSelectOptions): TypeSelectAria {
   let {keyboardDelegate, selectionManager, onTypeSelect} = options;
-  let state = useRef<{search: string, timeout: ReturnType<typeof setTimeout> | undefined}>({
+  let state = useRef<{search: string; timeout: ReturnType<typeof setTimeout> | undefined}>({
     search: '',
     timeout: undefined
   });
@@ -57,7 +57,10 @@ export function useTypeSelect(options: AriaTypeSelectOptions): TypeSelectAria {
     // since we handle this one in a capture phase, we should ignore it in the bubble phase
     if (state.current.search.length > 0 && e.key === ' ') {
       e.preventDefault();
-      if (!('continuePropagation' in e) || (('continuePropagation' in e) && !e.isPropagationStopped())) {
+      if (
+        !('continuePropagation' in e) ||
+        ('continuePropagation' in e && !e.isPropagationStopped())
+      ) {
         e.stopPropagation();
       }
       state.current.search += ' ';
@@ -65,7 +68,10 @@ export function useTypeSelect(options: AriaTypeSelectOptions): TypeSelectAria {
       if (keyboardDelegate.getKeyForSearch != null) {
         // Use the delegate to find a key to focus.
         // Prioritize items after the currently focused item, falling back to searching the whole list.
-        let key = keyboardDelegate.getKeyForSearch(state.current.search, selectionManager.focusedKey);
+        let key = keyboardDelegate.getKeyForSearch(
+          state.current.search,
+          selectionManager.focusedKey
+        );
 
         // If no key found, search from the top.
         if (key == null) {
@@ -89,7 +95,14 @@ export function useTypeSelect(options: AriaTypeSelectOptions): TypeSelectAria {
 
   let onKeyDown = (e: KeyboardEvent) => {
     let character = getStringForKey(e.key);
-    if (!character || e.altKey || e.ctrlKey || e.metaKey || character === ' ' || !nodeContains(e.currentTarget, getEventTarget(e) as HTMLElement)) {
+    if (
+      !character ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      !nodeContains(e.currentTarget, getEventTarget(e) as HTMLElement) ||
+      (state.current.search.length === 0 && character === ' ')
+    ) {
       return;
     }
 

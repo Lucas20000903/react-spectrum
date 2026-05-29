@@ -22,25 +22,30 @@ import {useLocale} from '../i18n/I18nProvider';
 export interface AriaToolbarProps extends AriaLabelingProps {
   /**
    * The orientation of the entire toolbar.
+   *
    * @default 'horizontal'
    */
-  orientation?: Orientation
+  orientation?: Orientation;
 }
 
 export interface ToolbarAria {
   /**
    * Props for the toolbar container.
    */
-  toolbarProps: HTMLAttributes<HTMLElement>
+  toolbarProps: HTMLAttributes<HTMLElement>;
 }
 
 /**
  * Provides the behavior and accessibility implementation for a toolbar.
  * A toolbar is a container for a set of interactive controls with arrow key navigation.
+ *
  * @param props - Props to be applied to the toolbar.
  * @param ref - A ref to a DOM element for the toolbar.
  */
-export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement | null>): ToolbarAria {
+export function useToolbar(
+  props: AriaToolbarProps,
+  ref: RefObject<HTMLElement | null>
+): ToolbarAria {
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
@@ -59,20 +64,28 @@ export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement |
 
   useEffect(() => {
     const onFocusManagerFocusWrap = (e: CustomEvent<{action: string}>) => {
-      if ((orientation === 'horizontal' && (e.detail.action === 'ArrowRight' || e.detail.action === 'ArrowLeft'))
-       || (orientation === 'vertical' && (e.detail.action === 'ArrowDown' || e.detail.action === 'ArrowUp'))) {
+      if (
+        (orientation === 'horizontal' &&
+          (e.detail.action === 'ArrowRight' || e.detail.action === 'ArrowLeft')) ||
+        (orientation === 'vertical' &&
+          (e.detail.action === 'ArrowDown' || e.detail.action === 'ArrowUp'))
+      ) {
         e.preventDefault();
       }
     };
     let toolbar = ref.current;
     toolbar?.addEventListener('focus-manager-focus-wrap', onFocusManagerFocusWrap as EventListener);
-    return () => toolbar?.removeEventListener('focus-manager-focus-wrap', onFocusManagerFocusWrap as EventListener);
+    return () =>
+      toolbar?.removeEventListener(
+        'focus-manager-focus-wrap',
+        onFocusManagerFocusWrap as EventListener
+      );
   }, [ref, orientation]);
 
   let {keyboardProps} = useKeyboard({
     ignorePortalRef: ref,
     shortcuts: {
-      'ArrowRight': () => {
+      ArrowRight: () => {
         if (orientation === 'horizontal') {
           if (shouldReverse) {
             focusManager.focusPrevious();
@@ -83,7 +96,7 @@ export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement |
         }
         return false;
       },
-      'ArrowLeft': () => {
+      ArrowLeft: () => {
         if (orientation === 'horizontal') {
           if (shouldReverse) {
             focusManager.focusNext();
@@ -94,21 +107,21 @@ export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement |
         }
         return false;
       },
-      'ArrowDown': () => {
+      ArrowDown: () => {
         if (orientation === 'vertical') {
           focusManager.focusNext();
           return true;
         }
         return false;
       },
-      'ArrowUp': () => {
+      ArrowUp: () => {
         if (orientation === 'vertical') {
           focusManager.focusPrevious();
           return true;
         }
         return false;
       },
-      'Tab': () => {
+      Tab: () => {
         lastFocused.current = getActiveElement() as HTMLElement;
         focusManager.focusLast();
         return {shouldPreventDefault: false, shouldContinuePropagation: false};
@@ -123,7 +136,7 @@ export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement |
 
   // Record the last focused child when focus moves out of the toolbar.
   const lastFocused = useRef<HTMLElement | null>(null);
-  const onBlur: FocusEventHandler<HTMLElement> = (e) => {
+  const onBlur: FocusEventHandler<HTMLElement> = e => {
     if (!nodeContains(e.currentTarget, e.relatedTarget) && !lastFocused.current) {
       lastFocused.current = getEventTarget(e);
     }
@@ -132,8 +145,12 @@ export function useToolbar(props: AriaToolbarProps, ref: RefObject<HTMLElement |
   // Restore focus to the last focused child when focus returns into the toolbar.
   // If the element was removed, do nothing, either the first item in the first group,
   // or the last item in the last group will be focused, depending on direction.
-  const onFocus: FocusEventHandler<HTMLElement> = (e) => {
-    if (lastFocused.current && !nodeContains(e.currentTarget, e.relatedTarget) && nodeContains(ref.current, getEventTarget(e))) {
+  const onFocus: FocusEventHandler<HTMLElement> = e => {
+    if (
+      lastFocused.current &&
+      !nodeContains(e.currentTarget, e.relatedTarget) &&
+      nodeContains(ref.current, getEventTarget(e))
+    ) {
       lastFocused.current?.focus();
       lastFocused.current = null;
     }
